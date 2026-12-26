@@ -3,106 +3,399 @@
 <head>
   <meta charset="UTF-8" />
   <meta name="viewport" content="width=device-width, initial-scale=1.0" />
-  <title>Rabotchi — Ishlatilgan narsalar bozori</title>
+  <title>Rabotchi Bozor — Pro</title>
   <script src="https://telegram.org/js/telegram-web-app.js"></script>
   <style>
-    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
-    body { margin: 0; padding: 14px; background: #f3f5f7; color: #111; }
-    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
-    h1 { font-size: 20px; margin: 0; color: #0f766e; }
-    .btn { background: #0f766e; color: #fff; border: none; padding: 10px 14px; border-radius: 10px; font-weight: 600; cursor: pointer; }
-    input, select { width: 100%; padding: 10px 12px; margin-bottom: 10px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 14px; background: #fff; }
-    .cats { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; }
-    .chip { background: #fff; border: 1px solid #d1d5db; padding: 6px 12px; border-radius: 20px; font-size: 13px; white-space: nowrap; cursor: pointer; }
-    .chip.active { background: #0f766e; color: #fff; border-color: #0f766e; }
-    .card { background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
-    .title { font-weight: 700; font-size: 16px; margin-bottom: 4px; }
-    .price { color: #0f766e; font-weight: 700; font-size: 15px; margin-bottom: 4px; }
-    .meta { color: #555; font-size: 13px; margin-bottom: 8px; }
-    .call { display: inline-block; text-decoration: none; background: #e6f4f1; color: #0f766e; padding: 6px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; }
-    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); padding: 16px; align-items: center; justify-content: center; }
-    .modal-box { background: #fff; width: 100%; max-width: 400px; border-radius: 14px; padding: 16px; }
+    :root {
+      --bg: #f4f6f8;
+      --card: #ffffff;
+      --text: #0f172a;
+      --muted: #64748b;
+      --accent: #0f766e;
+      --accent-soft: #e6f4f1;
+      --border: #e2e8f0;
+      --danger: #dc2626;
+    }
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, Segoe UI, Roboto, sans-serif; }
+    body { margin: 0; background: var(--bg); color: var(--text); padding-bottom: 76px; }
+    .topbar {
+      position: sticky; top: 0; z-index: 20; background: var(--card);
+      border-bottom: 1px solid var(--border); padding: 12px 14px;
+    }
+    .top-row { display: flex; justify-content: space-between; align-items: center; gap: 8px; }
+    .brand { display: flex; align-items: center; gap: 8px; }
+    .brand h1 { margin: 0; font-size: 18px; color: var(--accent); }
+    .badge { font-size: 11px; background: var(--accent-soft); color: var(--accent); padding: 2px 8px; border-radius: 999px; font-weight: 700; }
+    .btn {
+      background: var(--accent); color: #fff; border: none; border-radius: 10px;
+      padding: 9px 13px; font-size: 13px; font-weight: 600; cursor: pointer;
+    }
+    .btn.secondary { background: #eef2f6; color: var(--text); }
+    .btn.danger { background: #fee2e2; color: var(--danger); }
+    .controls { margin-top: 10px; display: grid; grid-template-columns: 1fr auto; gap: 8px; }
+    input, select, textarea {
+      width: 100%; border: 1px solid var(--border); border-radius: 10px;
+      padding: 9px 11px; font-size: 14px; background: var(--card); color: var(--text);
+    }
+    textarea { min-height: 76px; resize: vertical; }
+    .cats { display: flex; gap: 6px; overflow-x: auto; padding: 10px 14px 4px; scrollbar-width: none; }
+    .chip {
+      border: 1px solid var(--border); background: var(--card); color: var(--text);
+      padding: 6px 12px; border-radius: 999px; font-size: 12px; font-weight: 600; white-space: nowrap; cursor: pointer;
+    }
+    .chip.active { background: var(--accent); color: #fff; border-color: var(--accent); }
+    .grid { padding: 10px 14px; display: grid; grid-template-columns: repeat(auto-fill, minmax(170px, 1fr)); gap: 10px; }
+    .card {
+      background: var(--card); border: 1px solid var(--border); border-radius: 14px;
+      overflow: hidden; display: flex; flex-direction: column; cursor: pointer;
+    }
+    .thumb-wrap { position: relative; height: 128px; background: #e2e8f0; }
+    .thumb-wrap img { width: 100%; height: 100%; object-fit: cover; display: block; }
+    .no-img { height: 100%; display: flex; align-items: center; justify-content: center; color: var(--muted); font-size: 12px; }
+    .fav-btn {
+      position: absolute; top: 8px; right: 8px; width: 30px; height: 30px; border-radius: 50%;
+      border: none; background: rgba(255,255,255,0.92); cursor: pointer; font-size: 15px;
+    }
+    .card-body { padding: 10px; display: flex; flex-direction: column; gap: 4px; flex: 1; }
+    .price { color: var(--accent); font-weight: 800; font-size: 14px; }
+    .title { font-weight: 700; font-size: 13px; line-height: 1.3; }
+    .meta { color: var(--muted); font-size: 11px; margin-top: auto; }
+    .bottom-nav {
+      position: fixed; bottom: 0; left: 0; right: 0; background: var(--card);
+      border-top: 1px solid var(--border); display: grid; grid-template-columns: repeat(3, 1fr); z-index: 25;
+    }
+    .nav-btn {
+      background: none; border: none; padding: 10px 6px; font-size: 12px; font-weight: 600;
+      color: var(--muted); cursor: pointer;
+    }
+    .nav-btn.active { color: var(--accent); }
+    .backdrop {
+      display: none; position: fixed; inset: 0; background: rgba(15,23,42,0.55);
+      z-index: 40; padding: 14px; align-items: center; justify-content: center;
+    }
+    .backdrop.open { display: flex; }
+    .sheet {
+      background: var(--card); width: 100%; max-width: 460px; max-height: 90vh;
+      overflow-y: auto; border-radius: 16px; padding: 16px;
+    }
+    .field { margin-bottom: 10px; }
+    .field label { display: block; font-size: 12px; color: var(--muted); margin-bottom: 4px; }
+    .row-actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 12px; }
+    .preview-img { width: 100%; max-height: 220px; object-fit: cover; border-radius: 12px; margin-bottom: 10px; }
+    .tools-box { padding: 14px; display: flex; flex-direction: column; gap: 10px; }
+    .stat-card { background: var(--card); border: 1px solid var(--border); border-radius: 14px; padding: 14px; }
   </style>
 </head>
 <body>
 
-  <header>
-    <h1>Rabotchi Bozor</h1>
-    <button class="btn" onclick="openModal()">+ Sotish</button>
-  </header>
-
-  <input type="text" id="search" placeholder="Narsa qidirish (masalan, Redmi)..." oninput="render()" />
+  <div class="topbar">
+    <div class="top-row">
+      <div class="brand">
+        <h1>Rabotchi Bozor</h1>
+        <span class="badge" id="countBadge">0 e’lon</span>
+      </div>
+      <button class="btn" onclick="openCreate()">+ Sotish</button>
+    </div>
+    <div class="controls">
+      <input id="q" placeholder="Qidirish: telefon, mebel, Qarshi..." oninput="render()" />
+      <select id="sort" onchange="render()">
+        <option value="new">Yangilari</option>
+        <option value="low">Arzonlari</option>
+        <option value="high">Qimmatlari</option>
+      </select>
+    </div>
+  </div>
 
   <div class="cats" id="cats"></div>
-  <div id="list"></div>
-
-  <div class="modal" id="modal">
-    <div class="modal-box">
-      <h3 style="margin-top:0">Yangi e’lon joylash</h3>
-      <input type="text" id="mTitle" placeholder="Mahsulot nomi" />
-      <select id="mCat">
-        <option value="Telefon">Telefon</option>
-        <option value="Texnika">Texnika</option>
-        <option value="Mebel">Mebel</option>
-        <option value="Boshqa">Boshqa</option>
-      </select>
-      <input type="number" id="mPrice" placeholder="Narxi (so‘m)" />
-      <input type="text" id="mCity" value="Qarshi" placeholder="Shahar / tuman" />
-      <input type="tel" id="mPhone" value="+998 " placeholder="Telefon raqam" />
-      <div style="display:flex; gap:8px; justify-content:flex-end;">
-        <button class="btn" style="background:#9ca3af" onclick="closeModal()">Bekor</button>
-        <button class="btn" onclick="addItem()">Joylash</button>
+  <div class="grid" id="grid"></div>
+  <div class="tools-box" id="tools" style="display:none">
+    <div class="stat-card">
+      <div style="font-weight:700;margin-bottom:6px">Baza va zaxira (JSON)</div>
+      <div style="font-size:13px;color:var(--muted);margin-bottom:10px">
+        E’lonlar qurilmangiz xotirasida (localStorage) saqlanadi. Nusxa olish yoki tiklash mumkin.
+      </div>
+      <div class="row-actions">
+        <button class="btn secondary" onclick="exportJson()">Eksport (JSON)</button>
+        <button class="btn secondary" onclick="document.getElementById('importFile').click()">Import (JSON)</button>
+        <button class="btn danger" onclick="resetDemo()">Standartga qaytarish</button>
+        <input type="file" id="importFile" accept="application/json" style="display:none" onchange="importJson(event)" />
       </div>
     </div>
   </div>
 
+  <nav class="bottom-nav">
+    <button class="nav-btn active" id="tabFeed" onclick="setTab('feed')">Bozor</button>
+    <button class="nav-btn" id="tabFav" onclick="setTab('fav')">Saqlangan</button>
+    <button class="nav-btn" id="tabTools" onclick="setTab('tools')">Sozlamalar</button>
+  </nav>
+
+  <!-- E'lon qo'shish modali -->
+  <div class="backdrop" id="createModal">
+    <div class="sheet">
+      <h3 style="margin:0 0 12px">Yangi e’lon joylash</h3>
+      <div class="field"><label>Mahsulot nomi *</label><input id="fTitle" placeholder="Masalan: iPhone 13 128GB" /></div>
+      <div class="field">
+        <label>Toifa</label>
+        <select id="fCat">
+          <option>Telefon</option><option>Texnika</option><option>Mebel</option><option>Avto</option><option>Boshqa</option>
+        </select>
+      </div>
+      <div class="field">
+        <label>Holati</label>
+        <select id="fCond">
+          <option>Ishlatilgan (yaxshi)</option><option>Ishlatilgan (o‘rtacha)</option><option>Yangi</option>
+        </select>
+      </div>
+      <div class="field"><label>Narxi (so‘m) *</label><input id="fPrice" type="number" placeholder="1500000" /></div>
+      <div class="field"><label>Hudud</label><input id="fCity" value="Qarshi" /></div>
+      <div class="field"><label>Telefon</label><input id="fPhone" value="+998 " /></div>
+      <div class="field"><label>Telegram username (ixtiyoriy)</label><input id="fTg" placeholder="@username" /></div>
+      <div class="field"><label>Tavsif</label><textarea id="fDesc" placeholder="Kamchiligi, komplektatsiyasi, kelishuv..."></textarea></div>
+      <div class="field"><label>Rasm (ixtiyoriy)</label><input id="fImg" type="file" accept="image/*" onchange="previewPhoto(event)" /></div>
+      <img id="fPreview" class="preview-img" style="display:none" />
+      <div class="row-actions">
+        <button class="btn secondary" onclick="closeCreate()">Bekor</button>
+        <button class="btn" onclick="saveListing()">Joylash</button>
+      </div>
+    </div>
+  </div>
+
+  <!-- Batafsil ko'rish modali -->
+  <div class="backdrop" id="detailModal" onclick="if(event.target===this)closeDetail()">
+    <div class="sheet" id="detailBody"></div>
+  </div>
+
   <script>
+    const STORAGE_KEY = 'rabotchi_pro_items_v1';
+    const FAV_KEY = 'rabotchi_pro_favs_v1';
+    const CATS = ['Barchasi', 'Telefon', 'Texnika', 'Mebel', 'Avto', 'Boshqa'];
+
+    let tab = 'feed';
+    let activeCat = 'Barchasi';
+    let draftImg = '';
+
+    const SEED = [
+      { id: 1, title: 'Redmi Note 12 (128GB)', cat: 'Telefon', cond: 'Ishlatilgan (yaxshi)', price: 1650000, city: 'Qarshi', phone: '+998901234567', tg: '', desc: 'Qutisi bor, ekran butun, batareya yaxshi.', img: '', date: Date.now() - 86400000 * 2 },
+      { id: 2, title: 'Artel muzlatgich', cat: 'Texnika', cond: 'Ishlatilgan (o‘rtacha)', price: 2200000, city: 'Qarshi', phone: '+998917654321', tg: '', desc: 'Sovutishi zo‘r, kichik tirnalish bor.', img: '', date: Date.now() - 86400000 }
+    ];
+
+    function loadItems() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        return raw ? JSON.parse(raw) : [...SEED];
+      } catch { return [...SEED]; }
+    }
+    function saveItems(arr) { localStorage.setItem(STORAGE_KEY, JSON.stringify(arr)); }
+    function loadFavs() {
+      try { return JSON.parse(localStorage.getItem(FAV_KEY) || '[]'); } catch { return []; }
+    }
+    function saveFavs(arr) { localStorage.setItem(FAV_KEY, JSON.stringify(arr)); }
+
+    let items = loadItems();
+    let favs = loadFavs();
+
     if (window.Telegram && Telegram.WebApp) {
       Telegram.WebApp.ready();
       Telegram.WebApp.expand();
+      const tp = Telegram.WebApp.themeParams || {};
+      if (tp.bg_color) document.documentElement.style.setProperty('--bg', tp.bg_color);
+      if (tp.secondary_bg_color) document.documentElement.style.setProperty('--card', tp.secondary_bg_color);
+      if (tp.text_color) document.documentElement.style.setProperty('--text', tp.text_color);
+      if (tp.button_color) document.documentElement.style.setProperty('--accent', tp.button_color);
     }
 
-    const categories = ['Barchasi', 'Telefon', 'Texnika', 'Mebel', 'Boshqa'];
-    let activeCat = 'Barchasi';
-    let items = [
-      { title: 'Redmi Note 12 (128GB)', cat: 'Telefon', price: 1650000, city: 'Qarshi', phone: '+998901234567' },
-      { title: 'Artel muzlatgich', cat: 'Texnika', price: 2200000, city: 'Qarshi', phone: '+998917654321' }
-    ];
-
-    function openModal() { document.getElementById('modal').style.display = 'flex'; }
-    function closeModal() { document.getElementById('modal').style.display = 'none'; }
-
-    function addItem() {
-      const title = document.getElementById('mTitle').value.trim();
-      const cat = document.getElementById('mCat').value;
-      const price = Number(document.getElementById('mPrice').value);
-      const city = document.getElementById('mCity').value.trim() || 'Qarshi';
-      const phone = document.getElementById('mPhone').value.trim();
-      if (!title || !price) return alert('Nomi va narxini kiriting!');
-      items.unshift({ title, cat, price, city, phone });
-      document.getElementById('mTitle').value = '';
-      document.getElementById('mPrice').value = '';
-      closeModal();
+    function setTab(next) {
+      tab = next;
+      document.getElementById('tabFeed').classList.toggle('active', tab === 'feed');
+      document.getElementById('tabFav').classList.toggle('active', tab === 'fav');
+      document.getElementById('tabTools').classList.toggle('active', tab === 'tools');
+      document.getElementById('tools').style.display = tab === 'tools' ? 'flex' : 'none';
+      document.getElementById('grid').style.display = tab === 'tools' ? 'none' : 'grid';
+      document.getElementById('cats').style.display = tab === 'tools' ? 'none' : 'flex';
       render();
     }
 
     function renderCats() {
-      document.getElementById('cats').innerHTML = categories.map(c =>
-        `<div class="chip ${c === activeCat ? 'active' : ''}" onclick="activeCat='${c}';renderCats();render()">${c}</div>`
+      document.getElementById('cats').innerHTML = CATS.map(c =>
+        `<button class="chip ${c === activeCat ? 'active' : ''}" onclick="activeCat='${c}';renderCats();render()">${c}</button>`
       ).join('');
     }
 
-    function render() {
-      const q = document.getElementById('search').value.toLowerCase();
-      const filtered = items.filter(i => (activeCat === 'Barchasi' || i.cat === activeCat) && i.title.toLowerCase().includes(q));
-      document.getElementById('list').innerHTML = filtered.map(i => `
-        <div class="card">
-          <div class="title">${i.title}</div>
-          <div class="price">${i.price.toLocaleString('uz-UZ')} so‘m</div>
-          <div class="meta">${i.cat} • ${i.city}</div>
-          <a class="call" href="tel:${i.phone}">📞 Qo‘ng‘iroq qilish</a>
+    function toggleFav(e, id) {
+      e.stopPropagation();
+      if (favs.includes(id)) favs = favs.filter(x => x !== id);
+      else favs.push(id);
+      saveFavs(favs);
+      render();
+    }
+
+    function previewPhoto(ev) {
+      const file = ev.target.files?.[0];
+      if (!file) return;
+      const reader = new FileReader();
+      reader.onload = () => {
+        const img = new Image();
+        img.onload = () => {
+          const canvas = document.createElement('canvas');
+          const maxW = 800;
+          const scale = Math.min(1, maxW / img.width);
+          canvas.width = img.width * scale;
+          canvas.height = img.height * scale;
+          canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+          draftImg = canvas.toDataURL('image/jpeg', 0.72);
+          const el = document.getElementById('fPreview');
+          el.src = draftImg;
+          el.style.display = 'block';
+        };
+        img.src = reader.result;
+      };
+      reader.readAsDataURL(file);
+    }
+
+    function openCreate() {
+      draftImg = '';
+      document.getElementById('fPreview').style.display = 'none';
+      document.getElementById('fImg').value = '';
+      document.getElementById('createModal').classList.add('open');
+    }
+    function closeCreate() { document.getElementById('createModal').classList.remove('open'); }
+
+    function saveListing() {
+      const title = document.getElementById('fTitle').value.trim();
+      const price = Number(document.getElementById('fPrice').value);
+      if (!title || !price) return alert('Nomi va narxini kiriting.');
+
+      const item = {
+        id: Date.now(),
+        title,
+        cat: document.getElementById('fCat').value,
+        cond: document.getElementById('fCond').value,
+        price,
+        city: document.getElementById('fCity').value.trim() || 'Qarshi',
+        phone: document.getElementById('fPhone').value.trim(),
+        tg: document.getElementById('fTg').value.trim().replace(/^@/, ''),
+        desc: document.getElementById('fDesc').value.trim(),
+        img: draftImg,
+        date: Date.now()
+      };
+      items.unshift(item);
+      saveItems(items);
+      document.getElementById('fTitle').value = '';
+      document.getElementById('fPrice').value = '';
+      document.getElementById('fDesc').value = '';
+      closeCreate();
+      setTab('feed');
+    }
+
+    function openDetail(id) {
+      const it = items.find(x => x.id === id);
+      if (!it) return;
+      const tgBtn = it.tg ? `<a class="btn secondary" style="text-decoration:none" target="_blank" href="https://t.me/${it.tg}">Telegram</a>` : '';
+      document.getElementById('detailBody').innerHTML = `
+        ${it.img ? `<img class="preview-img" src="${it.img}" alt="" />` : ''}
+        <div class="price" style="font-size:18px">${Number(it.price).toLocaleString('uz-UZ')} so‘m</div>
+        <h3 style="margin:4px 0">${esc(it.title)}</h3>
+        <div class="meta" style="margin-bottom:8px">${esc(it.cat)} • ${esc(it.cond)} • ${esc(it.city)}</div>
+        <p style="margin:0 0 12px;font-size:14px;line-height:1.45">${esc(it.desc || 'Tavsif kiritilmagan.')}</p>
+        <div style="font-size:13px;margin-bottom:10px">📞 ${esc(it.phone || 'Ko‘rsatilmagan')}</div>
+        <div class="row-actions">
+          ${it.phone ? `<a class="btn" style="text-decoration:none" href="tel:${esc(it.phone)}">Qo‘ng‘iroq</a>` : ''}
+          ${tgBtn}
+          <button class="btn secondary" onclick="copyText('${esc(it.phone || '')}')">Raqamni nusxa</button>
+          <button class="btn danger" onclick="deleteItem(${it.id})">O‘chirish</button>
+          <button class="btn secondary" onclick="closeDetail()">Yopish</button>
         </div>
-      `).join('') || '<p style="text-align:center;color:#777">E’lon topilmadi</p>';
+      `;
+      document.getElementById('detailModal').classList.add('open');
+    }
+    function closeDetail() { document.getElementById('detailModal').classList.remove('open'); }
+
+    function deleteItem(id) {
+      items = items.filter(x => x.id !== id);
+      favs = favs.filter(x => x !== id);
+      saveItems(items);
+      saveFavs(favs);
+      closeDetail();
+      render();
+    }
+
+    function copyText(t) {
+      if (!t) return;
+      navigator.clipboard?.writeText(t);
+      alert('Nusxalandi: ' + t);
+    }
+
+    function exportJson() {
+      const blob = new Blob([JSON.stringify(items, null, 2)], { type: 'application/json' });
+      const a = document.createElement('a');
+      a.href = URL.createObjectURL(blob);
+      a.download = 'rabotchi-bozor.json';
+      a.click();
+    }
+
+    function importJson(ev) {
+      const f = ev.target.files?.[0];
+      if (!f) return;
+      const r = new FileReader();
+      r.onload = () => {
+        try {
+          const data = JSON.parse(r.result);
+          if (Array.isArray(data)) {
+            items = data;
+            saveItems(items);
+            setTab('feed');
+            alert('Baza tiklandi.');
+          }
+        } catch { alert('JSON fayl xato.'); }
+      };
+      r.readAsText(f);
+    }
+
+    function resetDemo() {
+      if (!confirm('Standart e’lonlarga qaytarilsinmi?')) return;
+      items = [...SEED];
+      favs = [];
+      saveItems(items);
+      saveFavs(favs);
+      setTab('feed');
+    }
+
+    function esc(s) {
+      return String(s).replace(/[&<>"']/g, m => ({ '&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;' }[m]));
+    }
+
+    function render() {
+      const q = document.getElementById('q').value.trim().toLowerCase();
+      const sort = document.getElementById('sort').value;
+
+      let list = items.filter(it => {
+        if (tab === 'fav' && !favs.includes(it.id)) return false;
+        const okCat = activeCat === 'Barchasi' || it.cat === activeCat;
+        const hay = `${it.title} ${it.city} ${it.cat} ${it.desc || ''}`.toLowerCase();
+        return okCat && (!q || hay.includes(q));
+      });
+
+      if (sort === 'low') list.sort((a, b) => a.price - b.price);
+      else if (sort === 'high') list.sort((a, b) => b.price - a.price);
+      else list.sort((a, b) => b.date - a.date);
+
+      document.getElementById('countBadge').textContent = `${list.length} e’lon`;
+      document.getElementById('grid').innerHTML = list.map(it => {
+        const isFav = favs.includes(it.id);
+        return `
+          <div class="card" onclick="openDetail(${it.id})">
+            <div class="thumb-wrap">
+              ${it.img ? `<img src="${it.img}" alt="" />` : `<div class="no-img">Rasm yo‘q</div>`}
+              <button class="fav-btn" onclick="toggleFav(event, ${it.id})">${isFav ? '❤️' : '🤍'}</button>
+            </div>
+            <div class="card-body">
+              <div class="price">${Number(it.price).toLocaleString('uz-UZ')} so‘m</div>
+              <div class="title">${esc(it.title)}</div>
+              <div class="meta">${esc(it.city)} • ${esc(it.cond)}</div>
+            </div>
+          </div>
+        `;
+      }).join('') || '<div style="grid-column:1/-1;text-align:center;color:var(--muted);padding:32px">E’lon topilmadi</div>';
     }
 
     renderCats();

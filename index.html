@@ -1,0 +1,112 @@
+<!DOCTYPE html>
+<html lang="uz">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Rabotchi — Ishlatilgan narsalar bozori</title>
+  <script src="https://telegram.org/js/telegram-web-app.js"></script>
+  <style>
+    * { box-sizing: border-box; font-family: system-ui, -apple-system, sans-serif; }
+    body { margin: 0; padding: 14px; background: #f3f5f7; color: #111; }
+    header { display: flex; justify-content: space-between; align-items: center; margin-bottom: 12px; }
+    h1 { font-size: 20px; margin: 0; color: #0f766e; }
+    .btn { background: #0f766e; color: #fff; border: none; padding: 10px 14px; border-radius: 10px; font-weight: 600; cursor: pointer; }
+    input, select { width: 100%; padding: 10px 12px; margin-bottom: 10px; border: 1px solid #d1d5db; border-radius: 10px; font-size: 14px; background: #fff; }
+    .cats { display: flex; gap: 6px; overflow-x: auto; padding-bottom: 8px; margin-bottom: 8px; }
+    .chip { background: #fff; border: 1px solid #d1d5db; padding: 6px 12px; border-radius: 20px; font-size: 13px; white-space: nowrap; cursor: pointer; }
+    .chip.active { background: #0f766e; color: #fff; border-color: #0f766e; }
+    .card { background: #fff; border-radius: 12px; padding: 12px; margin-bottom: 10px; box-shadow: 0 1px 3px rgba(0,0,0,0.06); }
+    .title { font-weight: 700; font-size: 16px; margin-bottom: 4px; }
+    .price { color: #0f766e; font-weight: 700; font-size: 15px; margin-bottom: 4px; }
+    .meta { color: #555; font-size: 13px; margin-bottom: 8px; }
+    .call { display: inline-block; text-decoration: none; background: #e6f4f1; color: #0f766e; padding: 6px 10px; border-radius: 8px; font-size: 13px; font-weight: 600; }
+    .modal { display: none; position: fixed; inset: 0; background: rgba(0,0,0,0.5); padding: 16px; align-items: center; justify-content: center; }
+    .modal-box { background: #fff; width: 100%; max-width: 400px; border-radius: 14px; padding: 16px; }
+  </style>
+</head>
+<body>
+
+  <header>
+    <h1>Rabotchi Bozor</h1>
+    <button class="btn" onclick="openModal()">+ Sotish</button>
+  </header>
+
+  <input type="text" id="search" placeholder="Narsa qidirish (masalan, Redmi)..." oninput="render()" />
+
+  <div class="cats" id="cats"></div>
+  <div id="list"></div>
+
+  <div class="modal" id="modal">
+    <div class="modal-box">
+      <h3 style="margin-top:0">Yangi e’lon joylash</h3>
+      <input type="text" id="mTitle" placeholder="Mahsulot nomi" />
+      <select id="mCat">
+        <option value="Telefon">Telefon</option>
+        <option value="Texnika">Texnika</option>
+        <option value="Mebel">Mebel</option>
+        <option value="Boshqa">Boshqa</option>
+      </select>
+      <input type="number" id="mPrice" placeholder="Narxi (so‘m)" />
+      <input type="text" id="mCity" value="Qarshi" placeholder="Shahar / tuman" />
+      <input type="tel" id="mPhone" value="+998 " placeholder="Telefon raqam" />
+      <div style="display:flex; gap:8px; justify-content:flex-end;">
+        <button class="btn" style="background:#9ca3af" onclick="closeModal()">Bekor</button>
+        <button class="btn" onclick="addItem()">Joylash</button>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    if (window.Telegram && Telegram.WebApp) {
+      Telegram.WebApp.ready();
+      Telegram.WebApp.expand();
+    }
+
+    const categories = ['Barchasi', 'Telefon', 'Texnika', 'Mebel', 'Boshqa'];
+    let activeCat = 'Barchasi';
+    let items = [
+      { title: 'Redmi Note 12 (128GB)', cat: 'Telefon', price: 1650000, city: 'Qarshi', phone: '+998901234567' },
+      { title: 'Artel muzlatgich', cat: 'Texnika', price: 2200000, city: 'Qarshi', phone: '+998917654321' }
+    ];
+
+    function openModal() { document.getElementById('modal').style.display = 'flex'; }
+    function closeModal() { document.getElementById('modal').style.display = 'none'; }
+
+    function addItem() {
+      const title = document.getElementById('mTitle').value.trim();
+      const cat = document.getElementById('mCat').value;
+      const price = Number(document.getElementById('mPrice').value);
+      const city = document.getElementById('mCity').value.trim() || 'Qarshi';
+      const phone = document.getElementById('mPhone').value.trim();
+      if (!title || !price) return alert('Nomi va narxini kiriting!');
+      items.unshift({ title, cat, price, city, phone });
+      document.getElementById('mTitle').value = '';
+      document.getElementById('mPrice').value = '';
+      closeModal();
+      render();
+    }
+
+    function renderCats() {
+      document.getElementById('cats').innerHTML = categories.map(c =>
+        `<div class="chip ${c === activeCat ? 'active' : ''}" onclick="activeCat='${c}';renderCats();render()">${c}</div>`
+      ).join('');
+    }
+
+    function render() {
+      const q = document.getElementById('search').value.toLowerCase();
+      const filtered = items.filter(i => (activeCat === 'Barchasi' || i.cat === activeCat) && i.title.toLowerCase().includes(q));
+      document.getElementById('list').innerHTML = filtered.map(i => `
+        <div class="card">
+          <div class="title">${i.title}</div>
+          <div class="price">${i.price.toLocaleString('uz-UZ')} so‘m</div>
+          <div class="meta">${i.cat} • ${i.city}</div>
+          <a class="call" href="tel:${i.phone}">📞 Qo‘ng‘iroq qilish</a>
+        </div>
+      `).join('') || '<p style="text-align:center;color:#777">E’lon topilmadi</p>';
+    }
+
+    renderCats();
+    render();
+  </script>
+</body>
+</html>
